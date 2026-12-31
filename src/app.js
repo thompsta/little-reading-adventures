@@ -1,3 +1,5 @@
+import {createUpdates,updatePanel} from "./updates.js";
+import {RELEASE} from "./release.js";
 import { LEVELS } from "./curriculum.js";
 import { createSession, levelTitle, content, isComplete, sentenceCorrect, advanceSentence, rateWord, recordCompletion } from "./engine.js";
 import { PALETTE, restore, persist } from "./storage.js";
@@ -10,6 +12,21 @@ let screen="game",pick=-1,storageOK=true,pendingLevel=null,audioMessage="";
 const current=()=>data.sessions[data.mode];
 const escape=value=>String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
 const save=()=>{storageOK=persist(storage,data)};
+const updates=createUpdates({
+  serviceWorker:window.isSecureContext?globalThis.navigator?.serviceWorker:null,
+  canReload:()=>screen==="settings"||isComplete(current()),
+  beforeApply:()=>{
+    if(pendingLevel)return "Apply or cancel the pending level change before updating.";
+    save();if(!storageOK)return "Progress could not be saved. Try again before updating.";
+    return "";
+  },
+  reload:()=>window.location.reload(),
+  onChange:state=>{
+    const panel=root.querySelector("[data-app-updates]");
+    if(panel)panel.innerHTML=updatePanel(state,RELEASE,panel.dataset.appUpdates==="notice");
+  }
+});
+function appUpdates(notice=false){return `<div class="app-updates" data-app-updates="${notice?"notice":"settings"}">${updatePanel(updates.state(),RELEASE,notice)}</div>`;}
 function ensureSession(mode){
   if(!data.sessions[mode])data.sessions[mode]=createSession(mode,data.settings.level,data.review);
 }
@@ -90,6 +107,7 @@ function completion(s){
     ${words&&missed.length?`<div class="review-summary"><h2>Keep practicing</h2><div class="chips">${missed.map(w=>`<span>${escape(w.word)}</span>`).join("")}</div></div>`:""}
     ${words&&data.review.length?'<button class="primary" data-action="review">Practice review words →</button>':""}
     <button class="${words&&data.review.length?"secondary":"primary"}" data-action="new">Start a new round</button>
+    ${appUpdates(true)}
     <button class="secondary" data-mode="${words?"sentences":"words"}">${words?"Try sentences":"Try flashcards"}</button>
     <p class="note">A little practice goes a long way. Take a break whenever you like!</p>
   </section>`;
@@ -111,6 +129,7 @@ function settings(){
     ${data.review.length?`<div class="chips review-list">${data.review.map(id=>`<span>${escape(content("words",id).word)}</span>`).join("")}</div><button class="secondary" data-action="review">Practice review words (up to 8)</button>`:'<p class="note">Words marked “Practice again” appear here for later review.</p>'}
     <button class="secondary" data-action="restart">Start a fresh ${data.mode==="sentences"?"reading":"flashcard"} session</button>
     <details><summary>Install on iPhone</summary><p>Open in Safari, tap Share, then Add to Home Screen. Launch the installed app online once before playing offline. Audio requires an available local English voice.</p></details>
+    ${appUpdates()}
     <button class="primary" data-action="close-settings">Back to game</button>
   </section>`;
 }
@@ -139,6 +158,8 @@ root.addEventListener("click",e=>{
     pick=Number(button.dataset.choice);if(sentenceCorrect(s,pick))storeSession({...s,solved:true});else render();return;
   }
   switch(button.dataset.action){
+    case "update-check":if(screen==="settings")void updates.check();break;
+    case "update-apply":updates.apply();break;
     case "settings":stopAudio();screen="settings";pendingLevel=null;audioMessage="";render();break;
     case "close-settings":screen="game";pendingLevel=null;render();break;
     case "apply-level":
@@ -167,4 +188,10 @@ root.addEventListener("click",e=>{
   }
 });
 ensureSession(data.mode);save();render();
-if("serviceWorker" in navigator&&window.isSecureContext)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.warn),{once:true});
+
+
+// Check on launch and when returning to the app; checks are throttled and never reload it.
+if(window.isSecureContext&&globalThis.navigator?.serviceWorker){
+  void updates.check({automatic:true});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void updates.check({automatic:true});});
+}

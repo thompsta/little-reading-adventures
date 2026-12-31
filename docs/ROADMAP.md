@@ -28,3 +28,17 @@ Only introduce a new mode when it improves the short, enjoyable practice experie
 7. Ensure the cache revision and precache list cover all application assets on each release.
 
 Automated tests cover curriculum invariants, 1,500 randomized sessions, review linkage for all 125 words, state transitions, local voice selection, simulated DOM handlers, and simulated service worker caching. Actual browser rendering, standalone iOS install, and device speech availability require device verification.
+
+
+## 0.1.1 — In-app release management
+
+- Parent settings show the installed page version, build date and release title.
+- Check on launch and foreground return (throttled to one minute), plus an explicit manual check. New files are precached using a fresh versioned cache.
+- Show a ready-update notice only in parent settings or at round completion; activation requires **Update now**. Persist current state before activation and reload, and defer reload if a round resumes or another tab activates the update. Failed or offline checks leave the current app usable. Do not clear localStorage.
+- To release a new version, keep the version in `package.json`, `src/release.js` and the unique cache name in `sw.js` in sync; add new runtime assets to the precache list. Update release title/build date and run `npm test`.
+
+### Device release checks
+
+Install the previous release online, start a round and change a setting, then deploy a new version. For the first release with update controls, close/reopen online to activate it. For subsequent releases, verify that a downloaded update does not interrupt the game; confirm **Update now** appears in settings and at completion, applies the new version only after a tap, and preserves saved progress. Verify offline checks fail gracefully, updates in another tab do not reload an active round, and the new app relaunches offline.
+
+Tests simulate registration, download, waiting/activation, failure, timeout, cross-tab controller changes, app event handlers and the cache lifecycle; real iPhone Safari and Home Screen behavior is still a manual release check.
