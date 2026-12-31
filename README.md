@@ -1,2 +1,54 @@
-# little-reading-adventures
-Progressive Web App with flashcards and fun sentences to read.
+# Little Reading Adventures
+
+A joyful, first-grade-oriented Progressive Web App for parent-guided sentence reading and word flashcards. Designed as the reading companion to Pink & Purple Math Blocks.
+
+## Run locally
+
+Requires Node.js 20+; no package installation or build step.
+
+```sh
+npm test
+npm run dev
+```
+
+Open http://localhost:4173. The complete app is a static site, with no server API, accounts, tracking, ads, or external runtime dependency.
+
+## First release (0.1.0)
+
+- **Reading Adventures:** read a sentence or short passage aloud; reveal a three-choice comprehension question; refer back to the text, retry without penalty, and celebrate eight completed readings.
+- **Word Flashcards:** read a word aloud; optionally reveal its context sentence or hear it; a parent or child marks "Got it!" or "Practice again." There is no speech-recognition or automatic scoring of oral reading.
+- **Five parent-controlled levels:** simple sentences, describing things, longer sentences, short stories, and reading detectives (sequence/reasons). These are informal activity levels, not a standardized assessment of grade, reading age or mastery.
+- **205 original curated activities:** 80 passages with comprehension questions (16 per level) and 125 distinct words with context sentences (25 per level).
+- **Eight activities per regular session:** randomized unique items; shorter readings and words generally come first, with no timers or penalties. Each mode resumes independently. Review-only rounds may be shorter, never more than eight.
+- **Word practice loop:** words rated "Practice again" enter a persistent review list; "Got it!" removes them from that list. New flashcard rounds prioritize up to two matching-level review words. New reading rounds deliberately include up to two matching-level passages containing review words when available. Each flashcard word appears in at least one passage at its matching level. Changing levels preserves review words/history.
+- **Parent settings:** choose level, two alternating word-highlight colors, optional word separation, and audio assistance. Progress and review history are saved locally, with up to 100 completed sessions retained.
+- **Audio help:** explicitly requested speech using an available local English voice via the browser's Speech Synthesis API. No recording, server calls, remote-voice fallback, or automated assessment. Voice availability depends on device/browser; the app gives a parent-read-aloud fallback when no local voice is reported.
+- **PWA:** installable manifest, PNG icons and app-shell service worker. The game content is precached for offline use after the first successful online load; the local voice must separately be available offline.
+
+## Deploy on GitHub Pages
+
+After reviewing and merging the release pull request, open **Settings → Pages**, select **Deploy from a branch**, choose **main / (root)** and save. Wait for GitHub to finish deploying.
+
+Expected public URL:
+
+https://thompsta.github.io/little-reading-adventures/
+
+On iPhone, open the published HTTPS site in Safari, use Share → **Add to Home Screen**, and confirm. Open the installed app online once and wait for it to load before testing Airplane Mode. The browser and installed app may have separate local storage; progress does not synchronize across installations.
+
+No Pages configuration or deployment is performed by this PR. Device-specific installation, appearance and speech still require a physical iPhone/Safari check.
+
+## Project structure
+
+- `src/curriculum.js` — hand-authored passage and flashcard banks.
+- `src/engine.js` — selection, review-word matching, option shuffling, rating, session progression and history.
+- `src/app.js` — interactive UI, rendering and parent settings.
+- `src/storage.js` — validated device-local state.
+- `src/audio.js` — explicit, local-only voice assistance.
+- `sw.js`, `manifest.webmanifest`, `icons/` — installation and offline support.
+- `tests/` — curriculum, state, simulated UI and cache tests.
+
+See [roadmap and release checks](docs/ROADMAP.md).
+
+## Privacy and limits
+
+The public repo and hosted site contain only original learning content. No child's name or details are embedded, and no personal data is requested. Settings, completion history and review word IDs live in local storage. Data may be lost if browser data is cleared. No data or progress is synchronized. The application is an informal reading practice tool, not a diagnostic assessment, automated reading tutor or substitute for parent/teacher guidance.
