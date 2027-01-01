@@ -42,3 +42,7 @@ Automated tests cover curriculum invariants, 1,500 randomized sessions, review l
 Install the previous release online, start a round and change a setting, then deploy a new version. For the first release with update controls, close/reopen online to activate it. For subsequent releases, verify that a downloaded update does not interrupt the game; confirm **Update now** appears in settings and at completion, applies the new version only after a tap, and preserves saved progress. Verify offline checks fail gracefully, updates in another tab do not reload an active round, and the new app relaunches offline.
 
 Tests simulate registration, download, waiting/activation, failure, timeout, cross-tab controller changes, app event handlers and the cache lifecycle; real iPhone Safari and Home Screen behavior is still a manual release check.
+
+## Parent reset controls (v0.1.2)
+
+Confirmed app-specific restart, progress-only reset and defaults reset. Persist replacement state before changing live state. Validate on a physical iPhone including cancellation, offline use, reopening after reset, and preferences preservation.

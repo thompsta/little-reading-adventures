@@ -26,13 +26,23 @@ No App Store download is needed. Use the published web app and add it to your Ho
 
 [Full installation walkthrough, including troubleshooting and GitHub Pages setup.](docs/INSTALL.md)
 
+## Restart or reset on this device (v0.1.2)
+
+Open **Parent settings → Reset progress**.
+
+- **Restart current game:** Begin a fresh round, preserving the other saved mode, review words, history and preferences.
+- **Reset learning progress:** Clear saved progress, including completion history and review words, while keeping all preferences.
+- **Reset to defaults:** Clear all progress and restore original learning and display preferences.
+
+Confirm the action and tap **Back to game** to play the fresh session. Resets only affect this app's local progress record; browser history, other apps and the offline cache stay intact. Resets cannot be undone.
+
 ## Updating the app
 
 Already installed? No need to reinstall. Open **Parent settings → App information** to see your current version and build details. Tap **Check for updates** while online, then **Update now** when a new version is ready. A ready-update notice also appears at the end of a round. Updates never automatically reload an active activity; your saved progress and preferences stay on this device.
 
 For this first update-management release, installed older versions do not yet have the update controls. Open the app online, close the Home Screen app and any related open tabs, then reopen it. It may take another online launch before **App information** appears.
 
-## Features (v0.1.1)
+## Features (v0.1.2)
 
 - **Reading Adventures:** read a sentence or short passage aloud; reveal a three-choice comprehension question; refer back to the text, retry without penalty, and celebrate eight completed readings.
 - **Word Flashcards:** read a word aloud; optionally reveal its context sentence or hear it; a parent or child marks "Got it!" or "Practice again." There is no speech-recognition or automatic scoring of oral reading.
