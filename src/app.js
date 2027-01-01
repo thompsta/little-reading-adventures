@@ -2,13 +2,13 @@ import {createUpdates,updatePanel} from "./updates.js";
 import {RELEASE} from "./release.js";
 import { LEVELS } from "./curriculum.js";
 import { createSession, levelTitle, content, isComplete, sentenceCorrect, advanceSentence, rateWord, recordCompletion } from "./engine.js";
-import { PALETTE, restore, persist } from "./storage.js";
+import { PALETTE, restore, persist, resetState } from "./storage.js";
 import { speakLocal, stopAudio } from "./audio.js";
 
 const root=document.getElementById("app");
 let storage;try{storage=window.localStorage}catch{storage=null}
 const data=restore(storage);
-let screen="game",pick=-1,storageOK=true,pendingLevel=null,audioMessage="";
+let screen="game",pick=-1,storageOK=true,pendingLevel=null,audioMessage="",resetStatus="";
 const current=()=>data.sessions[data.mode];
 const escape=value=>String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
 const save=()=>{storageOK=persist(storage,data)};
@@ -112,6 +112,32 @@ function completion(s){
     <p class="note">A little practice goes a long way. Take a break whenever you like!</p>
   </section>`;
 }
+function resetPanel(){
+  const name=data.mode==="sentences"?"Sentences":"Flashcards";
+  return `<section class="reset-panel" aria-labelledby="reset-heading"><h2 id="reset-heading">Reset progress</h2>
+    <p>Reset only this app on this device. No browser history or other apps are affected.</p>
+    
+    <button class="secondary" data-action="reset-round" >Restart current game</button>
+    <p class="reset-note">${name}: Start a fresh round in the current mode; the other round, review words, history and preferences stay saved.</p>
+    <button class="secondary reset-destructive" data-action="reset-progress" >Reset learning progress</button>
+    <p class="reset-note">Clear both saved rounds, completion history and review words. Keep reading preferences.</p>
+    <button class="secondary reset-destructive" data-action="reset-defaults" >Reset to defaults</button>
+    <p class="reset-note">Clear learning progress and restore original learning level, tracking, colors and audio settings.</p>
+    <p class="reset-status" role="status" aria-live="polite">${resetStatus}</p></section>`;
+}
+function performReset(kind){
+  if(screen!=="settings")return;
+  const message=kind==="round"?"Restart the current reading game with a fresh round? Your other round, review words, history and preferences stay saved.":
+    kind==="progress"?"Clear ALL reading progress, review words and completion history on this device? Preferences stay saved. This cannot be undone.":"Clear ALL reading progress and restore the original preferences? This cannot be undone.";
+  if(!confirm(message+(pendingLevel?" Your pending level choice will be discarded.":"")))return;
+  const next=resetState(data,kind);if(!next)return;
+  if(!persist(storage,next)){
+    storageOK=false;resetStatus="Reset could not be saved. Your current progress and settings have not been changed. Try again.";render();return;
+  }
+  Object.assign(data,next);storageOK=true;stopAudio();pick=-1;pendingLevel=null;audioMessage="";
+  resetStatus=kind==="round"?"Fresh round ready. Tap Back to game.":kind==="progress"?"Learning progress cleared. Your preferences are unchanged.":"Progress and preferences reset to their original defaults.";
+  render();
+}
 function settings(){
   const level=pendingLevel||data.settings.level;
   const palette=key=>PALETTE.map(([name,color])=>`<button class="swatch ${data.settings[key]===color?"chosen":""}" data-color="${color}" data-key="${key}" style="--swatch:${color}" aria-label="${name} for ${key==="first"?"first":"second"} word color" aria-pressed="${data.settings[key]===color}">${data.settings[key]===color?"✓":""}</button>`).join("");
@@ -127,7 +153,7 @@ function settings(){
     <div class="reading-panel preview"><p class="passage tracking">${trackText("I like to read.",true)}</p></div>
     <h2>Progress on this device</h2><div class="history"><div><strong>${data.history.filter(h=>h.mode==="sentences").length}</strong><span>Reading sessions</span></div><div><strong>${data.history.filter(h=>h.mode==="words").length}</strong><span>Flashcard sessions</span></div><div><strong>${data.review.length}</strong><span>Review words</span></div></div>
     ${data.review.length?`<div class="chips review-list">${data.review.map(id=>`<span>${escape(content("words",id).word)}</span>`).join("")}</div><button class="secondary" data-action="review">Practice review words (up to 8)</button>`:'<p class="note">Words marked “Practice again” appear here for later review.</p>'}
-    <button class="secondary" data-action="restart">Start a fresh ${data.mode==="sentences"?"reading":"flashcard"} session</button>
+    ${resetPanel()}
     <details><summary>Install on iPhone</summary><p>Open in Safari, tap Share, then Add to Home Screen. Launch the installed app online once before playing offline. Audio requires an available local English voice.</p></details>
     ${appUpdates()}
     <button class="primary" data-action="close-settings">Back to game</button>
@@ -158,15 +184,18 @@ root.addEventListener("click",e=>{
     pick=Number(button.dataset.choice);if(sentenceCorrect(s,pick))storeSession({...s,solved:true});else render();return;
   }
   switch(button.dataset.action){
+    case "reset-round":performReset("round");break;
+    case "reset-progress":performReset("progress");break;
+    case "reset-defaults":performReset("defaults");break;
     case "update-check":if(screen==="settings")void updates.check();break;
     case "update-apply":updates.apply();break;
-    case "settings":stopAudio();screen="settings";pendingLevel=null;audioMessage="";render();break;
+    case "settings":stopAudio();screen="settings";pendingLevel=null;audioMessage="";resetStatus="";render();break;
     case "close-settings":screen="game";pendingLevel=null;render();break;
     case "apply-level":
       if(pendingLevel&&confirm("Start fresh sessions at this level? Your review words and history will stay.")){
         data.settings.level=pendingLevel;data.sessions={sentences:null,words:null};pendingLevel=null;ensureSession(data.mode);screen="game";pick=-1;audioMessage="";save();render();
       }break;
-    case "restart":if(confirm("Start a fresh session?"))startSession();break;
+
     case "new":startSession();break;
     case "review":
       if(data.review.length&&(!data.sessions.words||isComplete(data.sessions.words)||confirm("Start a review round instead of the current flashcard session?")))startSession("words",true);break;

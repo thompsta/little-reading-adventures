@@ -1,5 +1,5 @@
 // Change the cache revision whenever a precached asset changes.
-const CACHE="little-reading-adventures-v0.1.1", PREFIX="little-reading-adventures-";
+const CACHE="little-reading-adventures-v0.1.2", PREFIX="little-reading-adventures-";
 const ASSETS=["./","./index.html","./src/styles.css","./src/app.js","./src/updates.js","./src/release.js","./src/curriculum.js","./src/engine.js","./src/storage.js","./src/audio.js","./manifest.webmanifest","./icons/icon-192.png","./icons/icon-512.png","./icons/apple-touch-icon.png"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(path=>new Request(new URL(path,self.registration.scope),{cache:"reload"}))))));
 // Activate a fully installed worker only after an explicit parent action.

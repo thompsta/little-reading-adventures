@@ -1,5 +1,5 @@
 import { LEVELS } from "./curriculum.js";
-import { MODES, SESSION_SIZE, content } from "./engine.js";
+import { MODES, SESSION_SIZE, content, createSession } from "./engine.js";
 export const KEY="little-reading-adventures:v1";
 export const PALETTE=[
   ["Petal pink","#ec77b5"],["Grape purple","#9255cf"],["Ocean blue","#3984db"],["Sunset orange","#efa139"],
@@ -37,3 +37,10 @@ export function restore(storage){
   }catch{return d;}
 }
 export function persist(storage,data){try{storage.setItem(KEY,JSON.stringify(data));return true;}catch{return false;}}
+
+export function resetState(data,kind){
+  if(!["round","progress","defaults"].includes(kind))return null;
+  const next=kind==="defaults"?defaults():kind==="progress"?{...data,sessions:{sentences:null,words:null},review:[],history:[]}:{...data};
+  const reviewOnly=Boolean(kind==="round"&&data.sessions[data.mode]?.reviewOnly&&data.review.length);
+  return {...next,sessions:{...next.sessions,[next.mode]:createSession(next.mode,next.settings.level,next.review,{reviewOnly})}};
+}
